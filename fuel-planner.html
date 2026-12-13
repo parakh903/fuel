@@ -56,7 +56,7 @@ svg.ch{width:100%;height:auto;display:block}.ch .gl{stroke:var(--ln);stroke-widt
 <p class="msg" id="mmsg"></p><div id="mlist"></div></div>
 
 <div class="card" id="trend" hidden><h2>Price history</h2>
-<div class="seg" id="seg"><button data-r="7">7d</button><button data-r="30" class="on">30d</button><button data-r="90">90d</button></div>
+<div class="seg" id="seg"><button data-r="7">7d</button><button data-r="30">30d</button><button data-r="90" class="on">90d</button></div>
 <div id="chart"></div><div class="lg" id="lg"></div><p class="note">Tap a station to show or hide its line. Double-tap to show only that one; double-tap again for all.</p></div>
 <details class="card" id="bkc"><summary style="font-weight:600;cursor:pointer;color:var(--mut);font-size:14px;text-transform:uppercase;letter-spacing:.04em">Backup &amp; restore</summary>
 <p class="note">One file with the shared 7-Eleven locks, fill-up log, price history and this phone's settings.</p>
@@ -77,7 +77,7 @@ var S=[
 {c:'833',n:'Ampol Foodary Pendle Hill',sn:'Ampol P. Hill',a:'602-606 Great Western Hwy',w:1,col:'#7048e8'},
 {c:'128',n:'7-Eleven Pendle Hill',sn:'7-Eleven',a:'217 Wentworth Ave',w:0,col:'#d9480f'},
 {c:'1752',n:'bp Truckstop Mays Hill',sn:'bp Mays Hill',a:'149 Great Western Hwy',w:0,col:'#c2255c'}];
-var RAW=null,BKP=null,DAY=864e5,HR=36e5,H=[],UPD=null,D=0,L=[],LERR=0,ME='',RG=30,HID={},$=function(i){return document.getElementById(i)};
+var RAW=null,BKP=null,DAY=864e5,HR=36e5,H=[],UPD=null,D=0,L=[],LERR=0,ME='',RG=90,HID={},$=function(i){return document.getElementById(i)};
 try{D=localStorage.getItem('fp_docket')==='1'?1:0;ME=localStorage.getItem('fp_who')||''}catch(e){}
 function cheap(x){var m=1e9;for(var k in x.p)if(x.p[k]<m)m=x.p[k];return m}
 function last(){return H[H.length-1]}
