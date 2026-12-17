@@ -35,7 +35,7 @@ a.lnk{color:var(--ac);font-size:13px;text-decoration:underline;cursor:pointer}
 .who{font-size:14px;margin:0 0 8px}
 .seg{display:flex;gap:6px;margin-bottom:8px}.seg button{width:auto;flex:1 1 0;margin:0;padding:6px 0;background:var(--bg);color:var(--tx);border:1px solid var(--ln);font-size:13px}.seg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 svg.ch{width:100%;height:auto;display:block}.ch .gl{stroke:var(--ln);stroke-width:1}.ch .tx{fill:var(--mut);font-size:9px}.ch path{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-.lg{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}.lgi{touch-action:manipulation;-webkit-user-select:none;user-select:none;font-size:12px;display:flex;gap:6px;align-items:center;cursor:pointer}.lgi.off{opacity:.35}.lgi i{width:10px;height:10px;border-radius:50%;flex:none}.lgi span{flex:1;min-width:0}.lgi b{font-weight:700}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}.lgi{touch-action:manipulation;-webkit-user-select:none;user-select:none;font-size:12px;display:flex;gap:6px;align-items:center;cursor:pointer}.lgi.off{opacity:.35}.lgi i{width:10px;height:10px;border-radius:50%;flex:none}.lgi span{flex:1;min-width:0}.lgi b{font-weight:700}.lgi.cheap{background:var(--ab);border:1px solid var(--ac);border-radius:8px;padding:4px 6px}.lgi em{display:block;font-style:normal;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ac)}
 </style></head><body><main>
 <h1>⛽ Fuel Planner</h1>
 <p class="sub" id="stamp">Loading prices…</p>
@@ -131,7 +131,7 @@ function renderChart(){
  svg+='<text class="tx" x="'+pl+'" y="'+(Hh-5)+'">'+fd(t0)+'</text><text class="tx" x="'+(W-pr)+'" y="'+(Hh-5)+'" text-anchor="end">'+fd(t1)+'</text>';
  SL.forEach(function(s){if(HID[s.c])return;var d='',k=0;p.forEach(function(q){var v=pv(q,s.c);if(!(v>0))return;d+=(k++?'L':'M')+X(+new Date(q.t)).toFixed(1)+' '+Y(v).toFixed(1)});if(d)svg+='<path d="'+d+'" style="stroke:'+s.col+(s.c==='avg'?';stroke-width:3':'')+'"/>'});
  $('chart').innerHTML='<svg class="ch" viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Price history">'+svg+'</svg>';
- var l=last(),h='';SL.forEach(function(s){h+='<div class="lgi'+(HID[s.c]?' off':'')+'" data-c="'+s.c+'"><i style="background:'+s.col+'"></i><span>'+s.sn+'</span><b>'+(l&&pv(l,s.c)>0?pv(l,s.c).toFixed(1):'–')+'</b></div>'});
+ var l=last(),h='',cm=1e9;if(l)S.forEach(function(s){if(l.p[s.c]>0&&l.p[s.c]<cm)cm=l.p[s.c]});SL.forEach(function(s){var ch=l&&s.c!=='avg'&&l.p[s.c]>0&&l.p[s.c]===cm;h+='<div class="lgi'+(HID[s.c]?' off':'')+(ch?' cheap':'')+'" data-c="'+s.c+'"><i style="background:'+s.col+'"></i><span>'+s.sn+(ch?'<em>Cheapest now</em>':'')+'</span><b>'+(l&&pv(l,s.c)>0?pv(l,s.c).toFixed(1):'–')+'</b></div>'});
  $('lg').innerHTML=h;
 }
 function renderLocks(){
