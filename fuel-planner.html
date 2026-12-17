@@ -13,7 +13,7 @@ h1{font-size:20px;margin:4px 0 2px}h2{font-size:14px;margin:0 0 10px;color:var(-
 .sub{color:var(--mut);font-size:13px;margin:0 0 14px}.sub.stale{color:var(--bd)}
 .card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:14px}
 .rec b{font-size:22px;display:block}.rec.go{background:var(--ab);border-color:var(--ac)}.rec.go b{color:var(--ac)}.rec.wait b{color:var(--bd)}.rec.mid b{color:var(--wn)}
-.rec p{margin:6px 0 0;font-size:14px;color:var(--mut)}.rec p.lkp{color:var(--tx);font-weight:600}
+.rec p{margin:6px 0 0;font-size:14px;color:var(--mut)}.rec p.lkp{color:var(--tx);font-weight:600}.rdt{display:inline-block;margin-top:8px;padding:6px 0;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .tr{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid var(--ln);color:var(--tx)}
 .tr.up{color:var(--bd);border-color:var(--bd)}.tr.dn{color:var(--ac);border-color:var(--ac)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}
@@ -41,13 +41,16 @@ svg.ch{width:100%;height:auto;display:block}.ch .gl{stroke:var(--ln);stroke-widt
 <p class="sub" id="stamp">Loading prices…</p>
 <div class="card" id="bkb" hidden style="border-color:var(--wn)"><b>📦 Time for your backup</b><p class="note" id="bkt"></p><div class="lr" style="margin-top:8px"><button id="bkd">Download</button><button class="mini" id="bkn">Not now</button></div></div>
 
+<div class="card" id="trend" hidden><h2>Price history</h2>
+<div class="seg" id="seg"><button data-r="45">45d</button><button data-r="60" class="on">60d</button><button data-r="90">90d</button><button data-r="180">180d</button><button data-r="360">360d</button><button data-r="500">500d</button></div>
+<div id="chart"></div><div class="lg" id="lg"></div><p class="note">The bold Market line is the average of all stations. Tap a name to show or hide its line. Double-tap to show only that one; double-tap again for all.</p></div>
+
 <div class="card rec" id="rec"></div>
 
 <div class="card"><h2>Cheapest now</h2><div id="rank"></div>
 <label class="chk"><input type="checkbox" id="dk"> <span>I have an active Woolworths 4c voucher<br><small style="color:var(--mut)">Spend $30+ at Woolworths, then scan your Rewards card within 28 days (Ampol Foodary only)</small></span></label>
 <button id="share">Share to WhatsApp</button></div>
 
-<div class="card"><h2>7-Eleven locks</h2><div id="locks"></div><div id="lf"></div><p class="msg" id="lmsg"></p></div>
 <div class="card" id="mc"><h2>Mileage</h2><div id="msum"></div>
 <p class="note">Fill to full, then enter the odometer and the litres you put in. Mileage is worked out between full tanks.</p>
 <div class="lr" style="margin-top:10px"><input class="t" id="mo" type="number" inputmode="numeric" placeholder="Odometer, km"><input class="t" id="ml" type="number" step="0.01" inputmode="decimal" placeholder="Litres"></div>
@@ -55,9 +58,6 @@ svg.ch{width:100%;height:auto;display:block}.ch .gl{stroke:var(--ln);stroke-widt
 <p class="who" id="mcx" hidden style="margin:8px 0 0"><span id="mcxt"></span> · <a class="lnk" id="mcn">Cancel</a></p>
 <p class="msg" id="mmsg"></p><div id="mlist"></div></div>
 
-<div class="card" id="trend" hidden><h2>Price history</h2>
-<div class="seg" id="seg"><button data-r="45">45d</button><button data-r="60" class="on">60d</button><button data-r="90">90d</button><button data-r="180">180d</button><button data-r="360">360d</button><button data-r="500">500d</button></div>
-<div id="chart"></div><div class="lg" id="lg"></div><p class="note">The bold Market line is the average of all stations. Tap a name to show or hide its line. Double-tap to show only that one; double-tap again for all.</p></div>
 <details class="card" id="bkc"><summary style="font-weight:600;cursor:pointer;color:var(--mut);font-size:14px;text-transform:uppercase;letter-spacing:.04em">Backup &amp; restore</summary>
 <p class="note">One file with the shared 7-Eleven locks, fill-up log, price history and this phone's settings.</p>
 <label class="chk"><input type="checkbox" id="bke"> <span>Remind me to back up on this phone</span></label>
@@ -68,6 +68,9 @@ svg.ch{width:100%;height:auto;display:block}.ch .gl{stroke:var(--ln);stroke-widt
 <input type="file" id="bkf" accept=".json,application/json" hidden>
 <button class="mini" id="bkp" hidden style="width:100%;padding:12px">Save prices.json to re-upload to GitHub</button>
 <p class="msg" id="bkm"></p></details>
+
+<div class="card"><h2>7-Eleven locks</h2><div id="locks"></div><div id="lf"></div><p class="msg" id="lmsg"></p></div>
+
 </main>
 <script>
 var FB={p:'fuel-planner-758f2',k:'AIzaSyDzcx4XzPN0FQOrYpgjKsX1Y693xBPiUig'};
@@ -77,7 +80,7 @@ var S=[
 {c:'833',n:'Ampol Foodary Pendle Hill',sn:'Ampol P. Hill',a:'602-606 Great Western Hwy',w:1,col:'#7048e8'},
 {c:'128',n:'7-Eleven Pendle Hill',sn:'7-Eleven',a:'217 Wentworth Ave',w:0,col:'#d9480f'},
 {c:'1752',n:'bp Truckstop Mays Hill',sn:'bp Mays Hill',a:'149 Great Western Hwy',w:0,col:'#c2255c'}];
-var RAW=null,BKP=null,DAY=864e5,HR=36e5,H=[],UPD=null,D=0,L=[],LERR=0,ME='',RG=60,HID={},$=function(i){return document.getElementById(i)};
+var RAW=null,BKP=null,DAY=864e5,HR=36e5,H=[],UPD=null,D=0,L=[],LERR=0,ME='',RG=60,RO=0,HID={},$=function(i){return document.getElementById(i)};
 var AVG={c:'avg',sn:'Market',col:'var(--tx)'},SL=[AVG].concat(S);S.forEach(function(s){HID[s.c]=true});
 function pv(q,c){if(c!=='avg')return q.p[c];var a=0,n=0;S.forEach(function(s){var v=q.p[s.c];if(v>0){a+=v;n++}});return n>=Math.ceil(S.length/2)?a/n:0}
 try{D=localStorage.getItem('fp_docket')==='1'?1:0;ME=localStorage.getItem('fp_who')||''}catch(e){}
@@ -149,7 +152,7 @@ function render(){
  if(UPD){var stale=Date.now()-new Date(UPD)>9*HR;st.className='sub'+(stale?' stale':'');st.textContent='Unleaded 91 · Wentworthville area · updated '+ago(UPD)+(stale?' (may be out of date)':'')}
  else{st.className='sub';st.textContent='Unleaded 91 · Wentworthville area · no data yet'}
  var r=ranked(),a=advice(),ll=lockLine(r);$('rec').className='card rec '+a[0];
- $('rec').innerHTML='<b>'+a[1]+'</b><p>'+a[2]+'</p>'+(ll?'<p class="lkp">'+ll+'</p>':'')+(a[3]!==null&&a[3]!==undefined?'<span class="tr '+(a[3]>=1.5?'up':a[3]<=-1.5?'dn':'')+'">'+trendTxt(a[3])+'</span>':'');
+ $('rec').innerHTML='<b>'+a[1]+'</b>'+(a[3]!==null&&a[3]!==undefined?'<span class="tr '+(a[3]>=1.5?'up':a[3]<=-1.5?'dn':'')+'">'+trendTxt(a[3])+'</span>':'')+(ll?'<p class="lkp">'+ll+'</p>':'')+'<p id="recd"'+(RO?'':' hidden')+'>'+a[2]+'</p><a class="rdt" id="rect" role="button">'+(RO?'Hide details ▴':'Details ▾')+'</a>';
  var h='',rf=ref(),al0=activeLocks()[0],LKV=al0?Math.round(al0.price*10):null,TOP=r.length?Math.round(r[0].e*10):null;
  function pc(x){var v=Math.round(x.e*10),t=v===TOP;if(LKV===null)return t?' lo top':'';return (v<LKV?' lo':v>LKV?' hi':' eq')+(t?' top':'')}
  if(!r.length)h='<p class="note">No prices yet.</p>';
@@ -198,6 +201,7 @@ $('lg').onclick=function(e){var n=e.target.closest&&e.target.closest('.lgi');if(
   HID={};if(!solo)SL.forEach(function(s){if(s.c!==c)HID[s.c]=true});
   renderChart();return}
  SNAP=JSON.parse(JSON.stringify(HID));LC=c;LT=t;HID[c]=!HID[c];renderChart()};
+$('rec').onclick=function(e){if(e.target.id!=='rect')return;RO=RO?0:1;$('recd').hidden=!RO;e.target.textContent=RO?'Hide details ▴':'Details ▾'};
 $('locks').onclick=function(e){var id=e.target.getAttribute&&e.target.getAttribute('data-used');if(!id)return;
  var k=L.filter(function(x){return x.id===id})[0];if(!k||!confirm('Mark '+k.who+"'s lock as used?"))return;
  putLock(k.who,k.price,k.at,true,k.id).then(getLocks).catch(function(){msg('Could not update. Try again.','err')})};
