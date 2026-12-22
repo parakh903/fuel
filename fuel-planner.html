@@ -100,19 +100,40 @@ function ref(){var n=Date.now(),b=null,bd=1e18;H.forEach(function(x){var a=n-new
 function days(){if(!H.length)return 0;return Math.floor((new Date(H[H.length-1].t)-new Date(H[0].t))/DAY)+1}
 function trend(){var r=ref(),l=last();if(!r||!l)return null;return cheap(l)-cheap(r)}
 function trendTxt(d){if(d===null)return'';var a=Math.abs(d).toFixed(1);if(d>=1.5)return'▲ Rising +'+a+'c vs yesterday';if(d<=-1.5)return'▼ Falling −'+a+'c vs yesterday';return'► Steady vs yesterday'}
+function zz(p){
+ var lows=[],mode=2,lo=p[0],hi=p[0],i,q;
+ for(i=1;i<p.length;i++){q=p[i];
+  if(mode===2){if(q.v>=hi.v)hi=q;else if(q.v<=hi.v-3){mode=-1;lo=q}}
+  else if(mode===-1){if(q.v<=lo.v)lo=q;else if(q.v>=lo.v+1.5){lows.push(lo);mode=1;hi=q}}
+  else{if(lows.length&&q.v<lows[lows.length-1].v){lows.pop();mode=-1;lo=q}else if(q.v>=hi.v)hi=q;else if(q.v<=hi.v-3){mode=-1;lo=q}}}
+ return{lows:lows,mode:mode,lo:lo}}
+function nextLowTxt(L,lt){
+ var g=[],i;
+ for(i=1;i<L.length;i++){var d=(L[i]-L[i-1])/DAY;if(d>=3&&d<=20)g.push(d)}
+ if(g.length<2)return'';
+ g.sort(function(x,y){return x-y});
+ var m=g[Math.floor(g.length/2)],base=L[L.length-1],f=function(x){return new Date(x).toLocaleDateString('en-AU',{day:'numeric',month:'short'})},
+ st=base+(m-1.5)*DAY,en=base+(m+1.5)*DAY,c=' Cycles here run about '+Math.round(m)+' days';
+ if(en<lt)return c+', and this one is running long.';
+ return c+', so the next low is likely around '+f(Math.max(st,lt))+' to '+f(en)+'.'}
+function agoTxt(ds){var r=Math.round(ds);return ds<1?'today':r+(r===1?' day ago':' days ago')}
 function advice(){
  var l=last();if(!l)return['n','Collecting data','No prices yet. The first automatic update arrives within 3 hours of setup.'];
  var cur=cheap(l),nd=days(),t=trend();
  if(nd<3)return['n','Collecting data','Day '+nd+' of 3 before a fill or wait call. Cheapest now: '+cur.toFixed(1)+'c/L.',t];
- var w=H.filter(function(x){return Date.now()-new Date(x.t)<=30*DAY}).map(cheap),mn=Math.min.apply(0,w),mx=Math.max.apply(0,w),sp=mx-mn,pos=sp>0?(cur-mn)/sp:.5;
- var tail=nd<10?' The call sharpens as history builds ('+nd+' days so far).':'';
- var rise=t!==null&&t>=1.5,fall=t!==null&&t<=-1.5;
- if(sp<5)return['mid','Mid-range','Prices are flat (range '+sp.toFixed(1)+'c). Fill only if you need to.'+tail,t];
- if(pos<=.25)return['go','Fill now','Cheapest is near the bottom of the last '+nd+' days ('+mn.toFixed(1)+'–'+mx.toFixed(1)+'c).'+(fall?' Still easing, but the bottom is close.':'')+tail,t];
- if(rise&&pos<.5)return['go','Fill now','Prices are climbing off the low. Fill before they go higher.'+tail,t];
- if(pos>=.65)return['wait','Wait','Cheapest is near the top of its range. Prices usually ease after a peak.'+tail,t];
- if(fall)return['wait','Wait','Mid-range and still falling. A lower price is likely soon.'+tail,t];
- return['mid','Mid-range',(rise?'Mid-range and rising. Fill soon if you need fuel in the next few days.':'Mid-range and steady. Fill only if you need to.')+tail,t];
+ var p=H.filter(function(x){return Date.now()-new Date(x.t)<=45*DAY}).map(function(x){return{t:+new Date(x.t),v:cheap(x)}}),lt=p[p.length-1].t,
+ m45=1e9,mn=1e9,mx=0;
+ p.forEach(function(q){if(q.v<m45)m45=q.v;if(lt-q.t<=10*DAY){if(q.v<mn)mn=q.v;if(q.v>mx)mx=q.v}});
+ var z=zz(p),LL=z.lows.length?z.lows[z.lows.length-1]:null,
+ tail=nd<10?' The call sharpens as history builds ('+nd+' days so far).':'',tk=' Fill only if your tank is low.',
+ info45=' 45-day low '+m45.toFixed(1)+'c.';
+ if(mx-mn<3)return['mid','Mid-range','Prices are flat (range '+(mx-mn).toFixed(1)+'c over 10 days). Fill only if you need to.'+tail,t];
+ if(z.mode===1&&LL&&cur-LL.v>=1.5){
+  var rise=cur-LL.v,ds=(lt-LL.t)/DAY,
+  info=' Recent low '+LL.v.toFixed(1)+'c ('+agoTxt(ds)+'), cheapest now '+cur.toFixed(1)+'c (+'+rise.toFixed(1)+'c).'+info45;
+  if(ds<=3&&rise<=5)return['go','Fill now','Prices just turned up from the recent low, so this is probably the last cheap window.'+info+tail,t];
+  return['wait','Wait','Prices are above the recent low, so the cheap window has passed. Wait for the next one.'+nextLowTxt(z.lows.map(function(q){return q.t}),lt)+info+tk+tail,t]}
+ return['wait','Wait','No turn yet: prices are still easing or sitting at the bottom. The best moment is just after they turn up again. Cheapest now '+cur.toFixed(1)+'c.'+nextLowTxt(z.lows.map(function(q){return q.t}),lt)+(LL?' Last low '+LL.v.toFixed(1)+'c ('+agoTxt((lt-LL.t)/DAY)+').':'')+info45+tk+tail,t];
 }
 function lockLine(r){
  var al=activeLocks();if(!al.length)return'';
