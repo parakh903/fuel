@@ -35,6 +35,8 @@ a.lnk{color:var(--ac);font-size:13px;text-decoration:underline;cursor:pointer}
 .who{font-size:14px;margin:0 0 8px}
 .seg{display:flex;gap:6px;margin-bottom:8px}.seg button{width:auto;flex:1 1 0;margin:0;padding:6px 0;background:var(--bg);color:var(--tx);border:1px solid var(--ln);font-size:13px}.seg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 svg.ch{width:100%;height:auto;display:block}.ch .gl{stroke:var(--ln);stroke-width:1}.ch .tx{fill:var(--mut);font-size:9px}.ch path{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#chart{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#cur{pointer-events:none}#cur line{stroke:var(--mut);stroke-width:1;stroke-dasharray:3 2}#cur circle{stroke:var(--card);stroke-width:1.5}
+.ro{font-size:12px;margin-top:8px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px}.ro b{display:block;font-size:13px}.ro span{display:inline-block;margin:4px 12px 0 0;white-space:nowrap}.ro i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 .lg{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}.lgi{touch-action:manipulation;-webkit-user-select:none;user-select:none;font-size:12px;display:flex;gap:6px;align-items:center;cursor:pointer}.lgi.off{opacity:.35}.lgi i{width:10px;height:10px;border-radius:50%;flex:none}.lgi span{flex:1;min-width:0}.lgi b{font-weight:700}.lgi.cheap{background:var(--ab);border:1px solid var(--ac);border-radius:8px;padding:4px 6px}.lgi em{display:block;font-style:normal;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ac)}
 </style></head><body><main>
 <h1>⛽ Fuel Planner</h1>
@@ -43,7 +45,7 @@ svg.ch{width:100%;height:auto;display:block}.ch .gl{stroke:var(--ln);stroke-widt
 
 <div class="card" id="trend" hidden><h2>Price history</h2>
 <div class="seg" id="seg"><button data-r="30">30d</button><button data-r="45">45d</button><button data-r="60" class="on">60d</button><button data-r="90">90d</button><button data-r="180">180d</button><button data-r="360">360d</button><button data-r="500">500d</button></div>
-<div id="chart"></div><div class="lg" id="lg"></div><p class="note">The bold Market line is the average of all stations. Tap a name to show or hide its line. Double-tap to show only that one; double-tap again for all.</p></div>
+<div id="chart"></div><div class="ro" id="ro" hidden></div><div class="lg" id="lg"></div><p class="note">Touch or drag across the chart to see the date and prices; tap outside the chart to clear. The bold Market line is the average of all stations. Tap a name to show or hide its line. Double-tap to show only that one; double-tap again for all.</p></div>
 
 <div class="card rec" id="rec"></div>
 
@@ -142,9 +144,23 @@ function lockLine(r){
  else s='The market is cheaper than your best lock ('+best.who+', '+best.price.toFixed(1)+'c) by '+(best.price-m.e).toFixed(1)+'c.';
  al.forEach(function(k){var t=k.at+7*DAY-n;if(t<36*HR)s+=' ⏳ '+k.who+"'s lock ("+k.price.toFixed(1)+'c) expires in '+left(t)+'.'});
  return s}
+var CH=null,SEL=null;
+function drawCur(){
+ var g=$('cur'),ro=$('ro');if(!g)return;
+ var q=null;if(SEL!==null&&CH)CH.p.forEach(function(x){if(+new Date(x.t)===SEL)q=x});
+ if(!q){SEL=null;g.innerHTML='';ro.hidden=true;return}
+ var x=CH.X(SEL).toFixed(1),h='<line x1="'+x+'" x2="'+x+'" y1="'+CH.top+'" y2="'+CH.bot+'"/>',t='';
+ SL.forEach(function(s){if(HID[s.c])return;var v=pv(q,s.c);if(v>0)h+='<circle cx="'+x+'" cy="'+CH.Y(v).toFixed(1)+'" r="3.5" style="fill:'+s.col+'"/>';t+='<span><i style="background:'+s.col+'"></i>'+s.sn+' '+(v>0?v.toFixed(1):'–')+'</span>'});
+ g.innerHTML=h;
+ ro.innerHTML='<b>'+new Date(SEL).toLocaleString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})+'</b>'+(t||'<span>Tap a name below to show a line.</span>');ro.hidden=false}
+function pick(cx){
+ var el=$('chart').firstChild;if(!el||!CH)return;
+ var b=el.getBoundingClientRect(),x=(cx-b.left)/b.width*CH.W,bd=1e9,best=null;
+ CH.p.forEach(function(q){var t=+new Date(q.t),d=Math.abs(CH.X(t)-x);if(d<bd){bd=d;best=t}});
+ SEL=best;drawCur()}
 function renderChart(){
  var cut=Date.now()-RG*DAY,p=H.filter(function(x){return new Date(x.t)>=cut});
- if(p.length<2){$('trend').hidden=true;return}
+ if(p.length<2){$('trend').hidden=true;CH=null;SEL=null;return}
  $('trend').hidden=false;
  var vs=[];SL.forEach(function(s){if(!HID[s.c])p.forEach(function(q){if(pv(q,s.c)>0)vs.push(pv(q,s.c))})});
  var W=320,Hh=180,pl=32,pr=6,pt=8,pb=20,t0=+new Date(p[0].t),t1=+new Date(p[p.length-1].t),dt=Math.max(t1-t0,1),svg='';
@@ -154,7 +170,8 @@ function renderChart(){
  var fd=function(t){return new Date(t).toLocaleDateString('en-AU',{day:'numeric',month:'short'})};
  svg+='<text class="tx" x="'+pl+'" y="'+(Hh-5)+'">'+fd(t0)+'</text><text class="tx" x="'+(W-pr)+'" y="'+(Hh-5)+'" text-anchor="end">'+fd(t1)+'</text>';
  SL.forEach(function(s){if(HID[s.c])return;var d='',k=0;p.forEach(function(q){var v=pv(q,s.c);if(!(v>0))return;d+=(k++?'L':'M')+X(+new Date(q.t)).toFixed(1)+' '+Y(v).toFixed(1)});if(d)svg+='<path d="'+d+'" style="stroke:'+s.col+(s.c==='avg'?';stroke-width:3':'')+'"/>'});
- $('chart').innerHTML='<svg class="ch" viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Price history">'+svg+'</svg>';
+ $('chart').innerHTML='<svg class="ch" viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Price history">'+svg+'<g id="cur"></g></svg>';
+ CH={p:p,X:X,Y:Y,W:W,top:pt,bot:Hh-pb};drawCur();
  var l=last(),h='',cm=1e9;if(l)S.forEach(function(s){if(l.p[s.c]>0&&l.p[s.c]<cm)cm=l.p[s.c]});SL.forEach(function(s){var ch=l&&s.c!=='avg'&&l.p[s.c]>0&&l.p[s.c]===cm;h+='<div class="lgi'+(HID[s.c]?' off':'')+(ch?' cheap':'')+'" data-c="'+s.c+'"><i style="background:'+s.col+'"></i><span>'+s.sn+(ch?'<em>Cheapest now</em>':'')+'</span><b>'+(l&&pv(l,s.c)>0?pv(l,s.c).toFixed(1):'–')+'</b></div>'});
  $('lg').innerHTML=h;
 }
@@ -215,6 +232,12 @@ function getLocks(){
  return fetch(LAPI+'?pageSize=50&key='+FB.k+'&t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){L=(j.documents||[]).map(parseLock).filter(Boolean);LERR=0;render()}).catch(function(){LERR=1;render()})}
 $('dk').onchange=function(){D=this.checked?1:0;try{localStorage.setItem('fp_docket',D)}catch(e){}render()};
 $('seg').onclick=function(e){var r=e.target.getAttribute&&e.target.getAttribute('data-r');if(!r)return;RG=+r;[].forEach.call($('seg').children,function(b){b.className=b.getAttribute('data-r')===r?'on':''});renderChart()};
+var DN=null;
+$('chart').addEventListener('pointerdown',function(e){DN={x:e.clientX,y:e.clientY,drag:0,m:e.pointerType==='mouse'}});
+$('chart').addEventListener('pointermove',function(e){if(!DN)return;var dx=Math.abs(e.clientX-DN.x),dy=Math.abs(e.clientY-DN.y);if(!DN.drag&&dx>6&&dx>dy){DN.drag=1;try{$('chart').setPointerCapture(e.pointerId)}catch(x){}}if(DN.drag)pick(e.clientX)});
+$('chart').addEventListener('pointerup',function(e){if(DN&&!DN.drag&&Math.abs(e.clientX-DN.x)<10&&Math.abs(e.clientY-DN.y)<10)pick(e.clientX);DN=null});
+$('chart').addEventListener('pointercancel',function(){DN=null});
+document.addEventListener('click',function(e){if(SEL===null||e.target.closest('#chart,#ro,#seg,#lg'))return;SEL=null;drawCur()},true);
 var LT=0,LC=null,SNAP={};
 $('lg').onclick=function(e){var n=e.target.closest&&e.target.closest('.lgi');if(!n)return;var c=n.getAttribute('data-c'),t=Date.now();
  if(LC===c&&t-LT<350){HID=SNAP;LC=null;
