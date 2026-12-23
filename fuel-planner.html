@@ -45,7 +45,7 @@ svg.ch{width:100%;height:auto;display:block}.ch .gl{stroke:var(--ln);stroke-widt
 
 <div class="card" id="trend" hidden><h2>Price history</h2>
 <div class="seg" id="seg"><button data-r="30">30d</button><button data-r="45">45d</button><button data-r="60" class="on">60d</button><button data-r="90">90d</button><button data-r="180">180d</button><button data-r="360">360d</button><button data-r="500">500d</button></div>
-<div id="chart"></div><div class="ro" id="ro" hidden></div><div class="lg" id="lg"></div><p class="note">Touch or drag across the chart to see the date and prices; tap outside the chart to clear. Green dots mark the low points, with their dates. The bold Market line is the average of all stations. Tap a name to show or hide its line. Double-tap to show only that one; double-tap again for all.</p></div>
+<div id="chart"></div><div class="ro" id="ro" hidden></div><div class="lg" id="lg"></div><p class="note">Touch or drag across the chart to see the date and prices; tap outside the chart to clear. Green dots mark the Market line’s low points, with their dates. The bold Market line is the average of all stations. Tap a name to show or hide its line. Double-tap to show only that one; double-tap again for all.</p></div>
 
 <div class="card rec" id="rec"></div>
 
@@ -158,13 +158,19 @@ function pick(cx){
  var b=el.getBoundingClientRect(),x=(cx-b.left)/b.width*CH.W,bd=1e9,best=null;
  CH.p.forEach(function(q){var t=+new Date(q.t),d=Math.abs(CH.X(t)-x);if(d<bd){bd=d;best=t}});
  SEL=best;drawCur()}
+function marketLows(){
+ var a=H.map(function(x){return{t:+new Date(x.t),v:pv(x,'avg')}}).filter(function(q){return q.v>0}),out=[];
+ a.forEach(function(q,i){var j,before=q.v,after=q.v;
+  for(j=i-1;j>=0&&q.t-a[j].t<=7*DAY;j--){if(a[j].v<=q.v)return;before=Math.max(before,a[j].v)}
+  for(j=i+1;j<a.length&&a[j].t-q.t<=7*DAY;j++){if(a[j].v<q.v)return;after=Math.max(after,a[j].v)}
+  if(before-q.v>=1.5&&after-q.v>=1.5)out.push(q)});
+ return out}
 function renderChart(){
  var cut=Date.now()-RG*DAY,p=H.filter(function(x){return new Date(x.t)>=cut});
  if(p.length<2){$('trend').hidden=true;CH=null;SEL=null;return}
  $('trend').hidden=false;
  var vs=[];SL.forEach(function(s){if(!HID[s.c])p.forEach(function(q){if(pv(q,s.c)>0)vs.push(pv(q,s.c))})});
- var all=H.map(function(x){return{t:+new Date(x.t),v:cheap(x)}}).filter(function(q){return q.v<1e9}),lows=all.length?zz(all).lows.filter(function(q){return q.t>=cut}):[];
- lows.forEach(function(q){vs.push(q.v)});
+ var lows=HID.avg?[]:marketLows().filter(function(q){return q.t>=cut});
  var W=320,Hh=180,pl=32,pr=6,pt=8,pb=20,t0=+new Date(p[0].t),t1=+new Date(p[p.length-1].t),dt=Math.max(t1-t0,1),svg='';
  var mn=vs.length?Math.floor(Math.min.apply(0,vs)-1):200,mx=vs.length?Math.ceil(Math.max.apply(0,vs)+1):260;if(mx-mn<4)mx=mn+4;
  if(lows.length)mn-=Math.ceil((mx-mn)*.12);
